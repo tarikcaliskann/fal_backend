@@ -1,0 +1,48 @@
+version: '3.8'
+services:
+  redis:
+    image: redis:7
+    container_name: fal-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  postgres:
+    image: postgres:15
+    container_name: fal-postgres
+    environment:
+      POSTGRES_DB: faldb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - faldb_data:/var/lib/postgresql/data
+    networks:
+      - backend-net
+
+  fal-backend:
+    build: .
+    container_name: fal-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/faldb
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+    networks:
+      - backend-net
+
+networks:
+  backend-net:
+    driver: bridge
+
+volumes:
+  faldb_data:
+  redis_data:
